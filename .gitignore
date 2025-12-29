@@ -1,0 +1,27 @@
+# Ignore Gradle files
+.gradle/
+build/
+local.properties
+
+# Ignore IDE files
+.idea/
+*.iml
+*.iws
+*.ipr
+.DS_Store
+
+# Ignore generated files
+/captures
+.externalNativeBuild
+.cxx
+
+# Ignore output files
+*.apk
+*.ap_
+*.aab
+
+# Ignore log files
+*.log
+
+# Ignore OS files
+Thumbs.db

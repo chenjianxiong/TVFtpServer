@@ -1,0 +1,20 @@
+<resources>
+    <string name="app_name">TV FTP Server</string>
+    <string name="server_status">Status:</string>
+    <string name="status_running">Running</string>
+    <string name="status_stopped">Stopped</string>
+    <string name="server_address">Server Address:</string>
+    <string name="home_directory">Home Directory:</string>
+    <string name="change_directory">Change Directory</string>
+    <string name="current_upload">Current Upload:</string>
+    <string name="recent_uploads">Recent Uploads:</string>
+    <string name="exit_hint">Press HOME or RETURN to exit</string>
+    <string name="no_network">No network connection</string>
+    <string name="starting_server">Starting FTP Server…</string>
+    <string name="stopping_server">Stopping FTP Server…</string>
+    <string name="speed_format">Speed: %s</string>
+    <string name="size_format">%s / %s</string>
+    <string name="no_uploads">No active uploads</string>
+    <string name="service_notification_title">FTP Server Running</string>
+    <string name="service_notification_text">Server is available at %s</string>
+</resources>

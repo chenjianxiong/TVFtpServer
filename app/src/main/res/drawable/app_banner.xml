@@ -1,0 +1,31 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+
+    <!-- Background -->
+    <path
+        android:fillColor="#2196F3"
+        android:pathData="M0,0 L320,0 L320,180 L0,180 Z"/>
+
+    <!-- Server icon -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M100,60 L220,60 L220,120 L100,120 Z"/>
+
+    <path
+        android:fillColor="#2196F3"
+        android:pathData="M110,75 L210,75 L210,85 L110,85 Z"/>
+
+    <path
+        android:fillColor="#2196F3"
+        android:pathData="M110,95 L210,95 L210,105 L110,105 Z"/>
+
+    <!-- Text: FTP -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M140,140 L145,140 L145,155 L140,155 Z
+                         M150,140 L160,140 L160,145 L155,145 L155,155 L150,155 Z
+                         M165,140 L175,140 L175,145 L170,145 L170,155 L165,155 Z"/>
+</vector>

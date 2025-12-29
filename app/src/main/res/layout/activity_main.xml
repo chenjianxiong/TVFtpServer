@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/tv_background"
+    android:orientation="vertical"
+    android:padding="60dp">
+
+    <!-- Title -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/app_name"
+        android:textColor="@color/tv_text_primary"
+        android:textSize="48sp"
+        android:textStyle="bold"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginBottom="40dp" />
+
+    <!-- Server Status -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:layout_marginBottom="32dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/server_status"
+            android:textColor="@color/tv_text_secondary"
+            android:textSize="36sp"
+            android:textStyle="bold"
+            android:layout_marginEnd="16dp" />
+
+        <TextView
+            android:id="@+id/statusIndicator"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="●"
+            android:textColor="@color/tv_success"
+            android:textSize="36sp"
+            android:layout_marginEnd="8dp" />
+
+        <TextView
+            android:id="@+id/statusText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/status_running"
+            android:textColor="@color/tv_text_primary"
+            android:textSize="36sp" />
+
+    </LinearLayout>
+
+    <!-- Server Address -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:layout_marginBottom="40dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/server_address"
+            android:textColor="@color/tv_text_secondary"
+            android:textSize="32sp"
+            android:layout_marginBottom="8dp" />
+
+        <TextView
+            android:id="@+id/serverAddressText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="192.168.1.100:2121"
+            android:textColor="@color/tv_primary"
+            android:textSize="40sp"
+            android:textStyle="bold" />
+
+    </LinearLayout>
+
+    <!-- Home Directory -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:layout_marginBottom="40dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/home_directory"
+            android:textColor="@color/tv_text_secondary"
+            android:textSize="32sp"
+            android:layout_marginBottom="8dp" />
+
+        <TextView
+            android:id="@+id/homeDirectoryText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="/storage/emulated/0/"
+            android:textColor="@color/tv_text_primary"
+            android:textSize="28sp"
+            android:layout_marginBottom="16dp" />
+
+        <TextView
+            android:id="@+id/changeDirectoryButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/change_directory"
+            android:textColor="@color/tv_primary"
+            android:textSize="28sp"
+            android:padding="12dp"
+            android:background="@drawable/button_background"
+            android:focusable="true"
+            android:clickable="true" />
+
+    </LinearLayout>
+
+    <!-- Upload Progress Section -->
+    <LinearLayout
+        android:id="@+id/uploadProgressSection"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:background="@color/tv_surface"
+        android:padding="32dp"
+        android:layout_marginBottom="32dp"
+        android:visibility="gone">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/current_upload"
+            android:textColor="@color/tv_text_secondary"
+            android:textSize="28sp"
+            android:layout_marginBottom="16dp" />
+
+        <TextView
+            android:id="@+id/uploadFileName"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="video.mp4"
+            android:textColor="@color/tv_text_primary"
+            android:textSize="32sp"
+            android:layout_marginBottom="16dp" />
+
+        <ProgressBar
+            android:id="@+id/uploadProgressBar"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="24dp"
+            android:progress="65"
+            android:progressTint="@color/progress_foreground"
+            android:progressBackgroundTint="@color/progress_background"
+            android:layout_marginBottom="8dp" />
+
+        <TextView
+            android:id="@+id/uploadProgressText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="65%"
+            android:textColor="@color/tv_text_primary"
+            android:textSize="28sp"
+            android:layout_marginBottom="8dp" />
+
+        <TextView
+            android:id="@+id/uploadSpeedText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Speed: 5.2 MB/s | 1.3 GB / 2.0 GB"
+            android:textColor="@color/tv_text_secondary"
+            android:textSize="24sp" />
+
+    </LinearLayout>
+
+    <!-- Recent Uploads -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/recent_uploads"
+        android:textColor="@color/tv_text_secondary"
+        android:textSize="28sp"
+        android:layout_marginBottom="16dp" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/recentUploadsList"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <!-- Exit Hint -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/exit_hint"
+        android:textColor="@color/tv_text_secondary"
+        android:textSize="24sp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="24dp" />
+
+</LinearLayout>
