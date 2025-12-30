@@ -1,11 +1,13 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme for TV -->
-    <style name="Theme.TVFtpServer" parent="Theme.Leanback">
+    <!-- Base application theme for TV - Updated to AppCompat to fix crash -->
+    <style name="Theme.TVFtpServer" parent="Theme.AppCompat.NoActionBar">
         <item name="android:windowBackground">@color/tv_background</item>
         <item name="android:colorPrimary">@color/tv_primary</item>
         <item name="android:colorPrimaryDark">@color/tv_primary_dark</item>
         <item name="android:colorAccent">@color/tv_accent</item>
         <item name="android:textColorPrimary">@color/tv_text_primary</item>
         <item name="android:textColorSecondary">@color/tv_text_secondary</item>
+        
+        <!-- Leanback specific attributes can still be used if needed -->
     </style>
 </resources>

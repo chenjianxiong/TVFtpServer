@@ -6,9 +6,12 @@ import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
 import android.os.IBinder
+import android.provider.Settings
 import android.util.Log
 import android.view.KeyEvent
 import android.widget.TextView
@@ -34,6 +37,8 @@ class MainActivity : AppCompatActivity() {
     companion object {
         private const val TAG = "MainActivity"
         private const val REQUEST_PERMISSIONS = 100
+        private const val REQUEST_MANAGE_STORAGE = 101
+        
         private val REQUIRED_PERMISSIONS = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             arrayOf(
                 Manifest.permission.READ_EXTERNAL_STORAGE,
@@ -49,11 +54,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     // UI Elements
-    private lateinit var statusIndicator: TextView
-    private lateinit var statusText: TextView
-    private lateinit var serverAddressText: TextView
-    private lateinit var homeDirectoryText: TextView
-    private lateinit var changeDirectoryButton: TextView
+    private var statusIndicator: TextView? = null
+    private var statusText: TextView? = null
+    private var serverAddressText: TextView? = null
+    private var homeDirectoryText: TextView? = null
+    private var changeDirectoryButton: TextView? = null
 
     // Components
     private lateinit var networkManager: NetworkManager
@@ -65,6 +70,7 @@ class MainActivity : AppCompatActivity() {
 
     private val serviceConnection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
+            Log.d(TAG, "onServiceConnected")
             val binder = service as FTPService.FTPServiceBinder
             ftpService = binder.getService()
             serviceBound = true
@@ -76,8 +82,6 @@ class MainActivity : AppCompatActivity() {
 
             // Update UI with current status
             updateUI()
-
-            Log.d(TAG, "Service connected")
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
@@ -89,16 +93,17 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
+        Log.d(TAG, "onCreate")
+        try {
+            setContentView(R.layout.activity_main)
 
-        initializeViews()
-        initializeComponents()
+            initializeViews()
+            initializeComponents()
 
-        // Check permissions
-        if (checkPermissions()) {
-            startServer()
-        } else {
-            requestPermissions()
+            // Check and request permissions
+            handlePermissions()
+        } catch (e: Exception) {
+            Log.e(TAG, "Error in onCreate", e)
         }
     }
 
@@ -109,107 +114,120 @@ class MainActivity : AppCompatActivity() {
         homeDirectoryText = findViewById(R.id.homeDirectoryText)
         changeDirectoryButton = findViewById(R.id.changeDirectoryButton)
 
-        // Set up click listener for directory change (Phase 2)
-        changeDirectoryButton.setOnClickListener {
+        changeDirectoryButton?.setOnClickListener {
             Toast.makeText(this, "Directory selection coming in Phase 2", Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun initializeComponents() {
         networkManager = NetworkManager(this)
-
-        // Load configuration (currently using defaults)
         serverConfig = ServerConfig(
             homeDirectory = getDefaultHomeDirectory(),
             port = 2121,
             authenticationEnabled = false
         )
-
-        // Ensure home directory exists
-        val homeDir = File(serverConfig.homeDirectory)
-        if (!homeDir.exists()) {
-            homeDir.mkdirs()
-            Log.d(TAG, "Created home directory: ${serverConfig.homeDirectory}")
-        }
-
-        // Display home directory
-        homeDirectoryText.text = serverConfig.homeDirectory
+        homeDirectoryText?.text = serverConfig.homeDirectory
     }
 
     private fun getDefaultHomeDirectory(): String {
-        // Try external storage first
-        val externalDir = getExternalFilesDir(null)
-        return if (externalDir != null) {
-            "${externalDir.parent}/FTPServer"
+        val sdcard = Environment.getExternalStorageDirectory()
+        return File(sdcard, "FTPServer").absolutePath
+    }
+
+    private fun handlePermissions() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            if (!Environment.isExternalStorageManager()) {
+                Log.d(TAG, "Requesting All Files Access (Android 11+)")
+                try {
+                    val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION)
+                    intent.addCategory("android.intent.category.DEFAULT")
+                    intent.data = Uri.parse("package:${applicationContext.packageName}")
+                    startActivityForResult(intent, REQUEST_MANAGE_STORAGE)
+                } catch (e: Exception) {
+                    val intent = Intent()
+                    intent.action = Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION
+                    startActivityForResult(intent, REQUEST_MANAGE_STORAGE)
+                }
+            } else {
+                checkAndRequestStandardPermissions()
+            }
         } else {
-            "/storage/emulated/0/FTPServer"
+            checkAndRequestStandardPermissions()
         }
     }
 
-    private fun checkPermissions(): Boolean {
-        return REQUIRED_PERMISSIONS.all { permission ->
-            ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
+    private fun checkAndRequestStandardPermissions() {
+        val missingPermissions = REQUIRED_PERMISSIONS.filter {
+            ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
+        }
+
+        if (missingPermissions.isEmpty()) {
+            startServer()
+        } else {
+            Log.d(TAG, "Requesting missing permissions: $missingPermissions")
+            ActivityCompat.requestPermissions(this, missingPermissions.toTypedArray(), REQUEST_PERMISSIONS)
         }
     }
 
-    private fun requestPermissions() {
-        ActivityCompat.requestPermissions(this, REQUIRED_PERMISSIONS, REQUEST_PERMISSIONS)
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_MANAGE_STORAGE) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                if (Environment.isExternalStorageManager()) {
+                    Log.d(TAG, "All Files Access granted")
+                    checkAndRequestStandardPermissions()
+                } else {
+                    Log.e(TAG, "All Files Access denied")
+                    Toast.makeText(this, "Full storage access is required for FTP", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
     }
 
-    override fun onRequestPermissionsResult(
-        requestCode: Int,
-        permissions: Array<out String>,
-        grantResults: IntArray
-    ) {
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-
         if (requestCode == REQUEST_PERMISSIONS) {
             if (grantResults.all { it == PackageManager.PERMISSION_GRANTED }) {
                 startServer()
             } else {
-                Toast.makeText(
-                    this,
-                    "Permissions required to run FTP server",
-                    Toast.LENGTH_LONG
-                ).show()
-                finish()
+                Log.e(TAG, "Standard permissions denied")
+                Toast.makeText(this, "Storage permissions required", Toast.LENGTH_LONG).show()
             }
         }
     }
 
     private fun startServer() {
-        // Bind to service
+        Log.d(TAG, "Ensuring home directory exists")
+        try {
+            val homeDir = File(serverConfig.homeDirectory)
+            if (!homeDir.exists()) {
+                val created = homeDir.mkdirs()
+                Log.d(TAG, "Directory created: $created at ${homeDir.absolutePath}")
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error creating directory", e)
+        }
+
         val intent = Intent(this, FTPService::class.java).apply {
             action = FTPService.ACTION_START_SERVER
             putExtra(FTPService.EXTRA_SERVER_CONFIG, serverConfig)
         }
 
-        // Start service as foreground
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             startForegroundService(intent)
         } else {
             startService(intent)
         }
 
-        // Bind to service for communication
-        bindService(
-            Intent(this, FTPService::class.java),
-            serviceConnection,
-            Context.BIND_AUTO_CREATE
-        )
-
-        // Start UI update loop
+        bindService(Intent(this, FTPService::class.java), serviceConnection, Context.BIND_AUTO_CREATE)
         startUIUpdateLoop()
     }
 
     private fun stopServer() {
-        // Unbind service
         if (serviceBound) {
             unbindService(serviceConnection)
             serviceBound = false
         }
-
-        // Stop service
         val intent = Intent(this, FTPService::class.java).apply {
             action = FTPService.ACTION_STOP_SERVER
         }
@@ -220,46 +238,34 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             while (true) {
                 updateUI()
-                delay(1000) // Update every second
+                delay(1000)
             }
         }
     }
 
     private fun updateUI() {
-        // Get IP address
         val ipAddress = networkManager.getLocalIpAddress()
-
-        // Update server address
-        serverAddressText.text = if (ipAddress != null) {
-            "$ipAddress:${serverConfig.port}"
-        } else {
-            getString(R.string.no_network)
-        }
-
-        // Update status if service is bound
+        serverAddressText?.text = if (ipAddress != null) "$ipAddress:${serverConfig.port}" else getString(R.string.no_network)
         if (serviceBound) {
-            val status = ftpService?.getServerStatus(ipAddress)
-            status?.let { updateServerStatus(it) }
+            ftpService?.getServerStatus(ipAddress)?.let { updateServerStatus(it) }
         }
     }
 
     private fun updateServerStatus(status: ServerStatus) {
         runOnUiThread {
             if (status.isRunning) {
-                statusIndicator.setTextColor(getColor(R.color.tv_success))
-                statusText.text = getString(R.string.status_running)
+                statusIndicator?.setTextColor(getColor(R.color.tv_success))
+                statusText?.text = getString(R.string.status_running)
             } else {
-                statusIndicator.setTextColor(getColor(R.color.tv_error))
-                statusText.text = getString(R.string.status_stopped)
+                statusIndicator?.setTextColor(getColor(R.color.tv_error))
+                statusText?.text = getString(R.string.status_stopped)
             }
         }
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        // Handle HOME and BACK button to exit app
         return when (keyCode) {
-            KeyEvent.KEYCODE_HOME,
-            KeyEvent.KEYCODE_BACK -> {
+            KeyEvent.KEYCODE_HOME, KeyEvent.KEYCODE_BACK -> {
                 exitApplication()
                 true
             }
@@ -268,15 +274,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun exitApplication() {
-        Log.d(TAG, "Exiting application")
         stopServer()
         finish()
     }
 
     override fun onDestroy() {
+        if (serviceBound) unbindService(serviceConnection)
         super.onDestroy()
-        if (serviceBound) {
-            unbindService(serviceConnection)
-        }
     }
 }
